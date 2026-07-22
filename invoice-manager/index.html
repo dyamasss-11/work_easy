@@ -1,0 +1,76 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>請求書処理</title><link rel=manifest href=manifest.json><style>
+:root{--accent:#7c3aed;--bg:#f4f6f8;--card:#fff;--text:#172033;--muted:#667085;--line:#d9dee7}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Yu Gothic UI",sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,var(--accent),#111827);color:#fff;padding:22px 18px}
+header h1{margin:0 0 6px;font-size:24px} header p{margin:0;opacity:.88}
+main{max-width:1200px;margin:auto;padding:18px}
+.toolbar,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px rgba(16,24,40,.05)}
+.toolbar{padding:12px;display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.card{padding:14px;margin-bottom:14px}
+button,.btn{border:none;border-radius:9px;padding:10px 13px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#e8edf4;color:#243041}
+button.danger{background:#b42318}
+input,select,textarea{width:100%;border:1px solid #cfd6e0;border-radius:8px;padding:9px;background:#fff;font:inherit}
+textarea{min-height:92px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:10px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:10px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:9px 7px;text-align:left;vertical-align:top}
+th{background:#f8fafc;position:sticky;top:0}
+.table-wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:10px}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef2ff;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px}
+.kpi b{font-size:23px;display:block}.kpi span{color:var(--muted);font-size:12px}
+.small{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+@media(max-width:800px){.grid,.grid-3,.grid-2,.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.grid,.grid-3,.grid-2,.kpis{grid-template-columns:1fr}header h1{font-size:21px}}
+@media print{.toolbar,.no-print,button{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style></head><body>
+<header><h1>🧾 請求書処理</h1><p>受領、内容確認、承認、支払予定までを漏れなく管理します。</p></header><main>
+<div class=toolbar><button onclick="clearForm();scrollTo(0,0)">＋請求書登録</button><button class=secondary onclick=download()>CSV出力</button><button class=secondary onclick=backup()>バックアップ</button><label class="btn secondary">復元<input hidden type=file accept=.json onchange="restore(this.files[0])"></label><button class=secondary onclick="window.print()">印刷</button></div>
+<div class=kpis><div class=kpi><b id=k1>0</b><span>未処理</span></div><div class=kpi><b id=k2>0</b><span>支払期限7日以内</span></div><div class=kpi><b id=k3>¥0</b><span>未払総額</span></div><div class=kpi><b id=k4>0</b><span>完了</span></div></div>
+<div class=card><h3>請求書登録</h3><div class=grid>
+<div><label>取引先</label><input id=vendor></div><div><label>請求書番号</label><input id=no></div><div><label>受領日</label><input id=received type=date></div><div><label>支払期限</label><input id=due type=date></div>
+<div><label>税抜金額</label><input id=amount type=number></div><div><label>消費税率</label><select id=tax><option value=10>10%</option><option value=8>8%</option><option value=0>0%</option></select></div>
+<div><label>費目</label><input id=category placeholder="外注費・備品費など"></div><div><label>担当・承認者</label><input id=owner></div>
+<div><label>状態</label><select id=status><option>受領</option><option>内容確認中</option><option>承認待ち</option><option>支払予定</option><option>支払完了</option><option>差戻し</option></select></div><div><label>ファイル名・保存場所</label><input id=fileRef placeholder="共有フォルダ名など"></div></div>
+<div><label>メモ</label><textarea id=memo></textarea><div class=actions><button onclick=saveItem()>保存</button><button class=secondary onclick=clearForm()>クリア</button></div></div>
+<div class=card><div class=grid-3><div><label>検索</label><input id=q oninput=render() placeholder="取引先・番号・費目"></div><div><label>状態</label><select id=filter onchange=render()><option value="">すべて</option><option>受領</option><option>内容確認中</option><option>承認待ち</option><option>支払予定</option><option>支払完了</option><option>差戻し</option></select></div></div>
+<div class=table-wrap><table><thead><tr><th>期限</th><th>取引先</th><th>請求番号</th><th>費目</th><th>税込額</th><th>状態</th><th>担当</th><th>操作</th></tr></thead><tbody id=tbody></tbody></table></div></div>
+</main><script>
+function loadData(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}}
+function saveData(key,data){localStorage.setItem(key,JSON.stringify(data))}
+function esc(v){return String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))}
+function fmt(n){return Number(n||0).toLocaleString('ja-JP')}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function downloadCSV(filename, rows){
+  const csv=rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\r\n');
+  const blob=new Blob(["\ufeff"+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href)
+}
+function exportJSON(filename,data){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href)
+}
+function importJSON(file,cb){
+  const r=new FileReader();r.onload=()=>{try{cb(JSON.parse(r.result))}catch(e){alert('読み込みに失敗しました')}};r.readAsText(file)
+}
+
+const KEY='invoice_manager_v1';let data=loadData(KEY),editId=null;
+function total(x){return Number(x.amount||0)*(1+Number(x.tax||0)/100)}
+function saveItem(){if(!vendor.value.trim())return alert('取引先を入力してください');const x={id:editId||uid(),vendor:vendor.value.trim(),no:no.value.trim(),received:received.value,due:due.value,amount:Number(amount.value||0),tax:Number(tax.value),category:category.value.trim(),owner:owner.value.trim(),status:status.value,fileRef:fileRef.value.trim(),memo:memo.value.trim()};const i=data.findIndex(a=>a.id===x.id);if(i>=0)data[i]=x;else data.push(x);saveData(KEY,data);clearForm();render()}
+function clearForm(){editId=null;['vendor','no','received','due','amount','category','owner','fileRef','memo'].forEach(id=>document.getElementById(id).value='');tax.value=10;status.value='受領'}
+function editItem(id){const x=data.find(x=>x.id===id);editId=id;Object.keys(x).forEach(k=>{const el=document.getElementById(k);if(el)el.value=x[k]});scrollTo(0,0)}
+function delItem(id){if(confirm('削除しますか？')){data=data.filter(x=>x.id!==id);saveData(KEY,data);render()}}
+function render(){const s=q.value.toLowerCase(),f=filter.value;const rows=data.filter(x=>(!f||x.status===f)&&JSON.stringify(x).toLowerCase().includes(s)).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));tbody.innerHTML=rows.map(x=>`<tr><td>${esc(x.due)}</td><td><b>${esc(x.vendor)}</b><div class=small>${esc(x.fileRef)}</div></td><td>${esc(x.no)}</td><td>${esc(x.category)}</td><td>¥${fmt(Math.round(total(x)))}</td><td><span class=badge>${esc(x.status)}</span></td><td>${esc(x.owner)}</td><td><div class=actions><button onclick="editItem('${x.id}')">編集</button><button class=danger onclick="delItem('${x.id}')">削除</button></div></td></tr>`).join('');renderKPIs()}
+function renderKPIs(){const unpaid=data.filter(x=>x.status!=='支払完了'),today=new Date(),soon=new Date(Date.now()+7*86400000);k1.textContent=unpaid.length;k2.textContent=unpaid.filter(x=>x.due&&new Date(x.due)>=today&&new Date(x.due)<=soon).length;k3.textContent='¥'+fmt(Math.round(unpaid.reduce((n,x)=>n+total(x),0)));k4.textContent=data.filter(x=>x.status==='支払完了').length}
+function download(){downloadCSV('invoices.csv',[['受領日','支払期限','取引先','請求書番号','税抜額','税率','税込額','費目','担当','状態','保存場所','メモ'],...data.map(x=>[x.received,x.due,x.vendor,x.no,x.amount,x.tax,total(x),x.category,x.owner,x.status,x.fileRef,x.memo])])}
+function backup(){exportJSON('invoice_backup.json',data)}function restore(f){if(f)importJSON(f,d=>{data=d;saveData(KEY,data);render()})}render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>

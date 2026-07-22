@@ -1,0 +1,75 @@
+<!doctype html><html lang=ja><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Instagram更新管理</title><link rel=manifest href=manifest.json><style>
+:root{--accent:#db2777;--bg:#f4f6f8;--card:#fff;--text:#172033;--muted:#667085;--line:#d9dee7}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Yu Gothic UI",sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,var(--accent),#111827);color:#fff;padding:22px 18px}
+header h1{margin:0 0 6px;font-size:24px} header p{margin:0;opacity:.88}
+main{max-width:1200px;margin:auto;padding:18px}
+.toolbar,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px rgba(16,24,40,.05)}
+.toolbar{padding:12px;display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.card{padding:14px;margin-bottom:14px}
+button,.btn{border:none;border-radius:9px;padding:10px 13px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#e8edf4;color:#243041}
+button.danger{background:#b42318}
+input,select,textarea{width:100%;border:1px solid #cfd6e0;border-radius:8px;padding:9px;background:#fff;font:inherit}
+textarea{min-height:92px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:10px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:10px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:9px 7px;text-align:left;vertical-align:top}
+th{background:#f8fafc;position:sticky;top:0}
+.table-wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:10px}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef2ff;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px}
+.kpi b{font-size:23px;display:block}.kpi span{color:var(--muted);font-size:12px}
+.small{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+@media(max-width:800px){.grid,.grid-3,.grid-2,.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.grid,.grid-3,.grid-2,.kpis{grid-template-columns:1fr}header h1{font-size:21px}}
+@media print{.toolbar,.no-print,button{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style></head><body>
+<header><h1>📱 Instagram更新管理</h1><p>ネタ出し、原稿、承認、投稿予定、実績までを見える化します。</p></header><main>
+<div class=toolbar><button onclick="clearForm();scrollTo(0,0)">＋投稿企画</button><button class=secondary onclick=download()>CSV出力</button><button class=secondary onclick=backup()>バックアップ</button><label class="btn secondary">復元<input hidden type=file accept=.json onchange="restore(this.files[0])"></label></div>
+<div class=kpis><div class=kpi><b id=k1>0</b><span>アイデア</span></div><div class=kpi><b id=k2>0</b><span>承認待ち</span></div><div class=kpi><b id=k3>0</b><span>今月投稿予定</span></div><div class=kpi><b id=k4>0</b><span>投稿済み</span></div></div>
+<div class=card><h3>投稿企画</h3><div class=grid>
+<div><label>タイトル</label><input id=title></div><div><label>投稿日</label><input id=date type=date></div><div><label>担当</label><input id=owner></div><div><label>状態</label><select id=status><option>アイデア</option><option>素材待ち</option><option>原稿作成中</option><option>承認待ち</option><option>予約済み</option><option>投稿済み</option></select></div>
+<div><label>投稿種別</label><select id=type><option>フィード</option><option>リール</option><option>ストーリーズ</option><option>採用投稿</option><option>現場紹介</option><option>社員紹介</option></select></div><div><label>画像・動画ファイル名</label><input id=media></div></div>
+<div class=grid-2><div><label>キャプション</label><textarea id=caption placeholder="投稿本文"></textarea></div><div><label>ハッシュタグ</label><textarea id=hashtags placeholder="#会社名 #建設コンサルタント"></textarea></div></div>
+<div><label>承認コメント・修正メモ</label><textarea id=memo></textarea><div class=actions><button onclick=saveItem()>保存</button><button class=secondary onclick=copyText()>本文＋タグをコピー</button><button class=secondary onclick=clearForm()>クリア</button></div></div>
+<div class=card><div class=grid-3><div><label>検索</label><input id=q oninput=render() placeholder="タイトル・担当・本文"></div><div><label>状態</label><select id=filter onchange=render()><option value="">すべて</option><option>アイデア</option><option>素材待ち</option><option>原稿作成中</option><option>承認待ち</option><option>予約済み</option><option>投稿済み</option></select></div></div>
+<div class=table-wrap><table><thead><tr><th>投稿日</th><th>企画</th><th>種別</th><th>担当</th><th>状態</th><th>キャプション</th><th>操作</th></tr></thead><tbody id=tbody></tbody></table></div></div>
+</main><script>
+function loadData(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}}
+function saveData(key,data){localStorage.setItem(key,JSON.stringify(data))}
+function esc(v){return String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))}
+function fmt(n){return Number(n||0).toLocaleString('ja-JP')}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function downloadCSV(filename, rows){
+  const csv=rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\r\n');
+  const blob=new Blob(["\ufeff"+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href)
+}
+function exportJSON(filename,data){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href)
+}
+function importJSON(file,cb){
+  const r=new FileReader();r.onload=()=>{try{cb(JSON.parse(r.result))}catch(e){alert('読み込みに失敗しました')}};r.readAsText(file)
+}
+
+const KEY='instagram_planner_v1';let data=loadData(KEY),editId=null;
+function saveItem(){if(!title.value.trim())return alert('タイトルを入力してください');const x={id:editId||uid(),title:title.value.trim(),date:date.value,owner:owner.value.trim(),status:status.value,type:type.value,media:media.value.trim(),caption:caption.value.trim(),hashtags:hashtags.value.trim(),memo:memo.value.trim()};const i=data.findIndex(a=>a.id===x.id);if(i>=0)data[i]=x;else data.push(x);saveData(KEY,data);clearForm();render()}
+function clearForm(){editId=null;['title','date','owner','media','caption','hashtags','memo'].forEach(id=>document.getElementById(id).value='');status.value='アイデア';type.value='フィード'}
+function editItem(id){const x=data.find(x=>x.id===id);editId=id;Object.keys(x).forEach(k=>{const el=document.getElementById(k);if(el)el.value=x[k]});scrollTo(0,0)}
+function delItem(id){if(confirm('削除しますか？')){data=data.filter(x=>x.id!==id);saveData(KEY,data);render()}}
+function copyText(id){let x=id?data.find(x=>x.id===id):{caption:caption.value,hashtags:hashtags.value};navigator.clipboard.writeText((x.caption||'')+'\n\n'+(x.hashtags||'')).then(()=>alert('コピーしました'))}
+function render(){const s=q.value.toLowerCase(),f=filter.value;const rows=data.filter(x=>(!f||x.status===f)&&JSON.stringify(x).toLowerCase().includes(s)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));tbody.innerHTML=rows.map(x=>`<tr><td>${esc(x.date)}</td><td><b>${esc(x.title)}</b><div class=small>${esc(x.media)}</div></td><td>${esc(x.type)}</td><td>${esc(x.owner)}</td><td><span class=badge>${esc(x.status)}</span></td><td>${esc((x.caption||'').slice(0,90))}</td><td><div class=actions><button onclick="editItem('${x.id}')">編集</button><button class=secondary onclick="copyText('${x.id}')">コピー</button><button class=danger onclick="delItem('${x.id}')">削除</button></div></td></tr>`).join('');renderKPIs()}
+function renderKPIs(){const ym=new Date().toISOString().slice(0,7);k1.textContent=data.filter(x=>x.status==='アイデア').length;k2.textContent=data.filter(x=>x.status==='承認待ち').length;k3.textContent=data.filter(x=>(x.date||'').startsWith(ym)&&x.status!=='投稿済み').length;k4.textContent=data.filter(x=>x.status==='投稿済み').length}
+function download(){downloadCSV('instagram_posts.csv',[['投稿日','タイトル','種別','担当','状態','メディア','キャプション','ハッシュタグ','メモ'],...data.map(x=>[x.date,x.title,x.type,x.owner,x.status,x.media,x.caption,x.hashtags,x.memo])])}
+function backup(){exportJSON('instagram_backup.json',data)}function restore(f){if(f)importJSON(f,d=>{data=d;saveData(KEY,data);render()})}render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
