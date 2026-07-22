@@ -64,16 +64,16 @@ function importJSON(file,cb){
   const r=new FileReader();r.onload=()=>{try{cb(JSON.parse(r.result))}catch(e){alert('読み込みに失敗しました')}};r.readAsText(file)
 }
 
-const KEY='internship_manager_v1';let data=loadData(KEY),editId=null;
-function saveItem(){if(!name.value.trim())return alert('氏名を入力してください');
- const item={id:editId||uid(),name:name.value.trim(),school:school.value.trim(),email:email.value.trim(),phone:phone.value.trim(),date:date.value,owner:owner.value.trim(),status:status.value,score:score.value,tasks:tasks.value.split('\n').filter(Boolean),memo:memo.value.trim()};
+const KEY='internship_manager_v1';let data=loadData(KEY),editId=null;const el=id=>document.getElementById(id);
+function saveItem(){if(!el('name').value.trim())return alert('氏名を入力してください');
+ const item={id:editId||uid(),name:el('name').value.trim(),school:el('school').value.trim(),email:el('email').value.trim(),phone:el('phone').value.trim(),date:el('date').value,owner:el('owner').value.trim(),status:el('status').value,score:el('score').value,tasks:el('tasks').value.split('\n').map(t=>t.trim()).filter(Boolean),memo:el('memo').value.trim()};
  const i=data.findIndex(x=>x.id===item.id);if(i>=0)data[i]=item;else data.push(item);saveData(KEY,data);clearForm();render()}
-function clearForm(){editId=null;['name','school','email','phone','date','owner','tasks','memo'].forEach(id=>document.getElementById(id).value='');status.value='応募受付';score.value=''}
-function editItem(id){const x=data.find(x=>x.id===id);editId=id;for(const k of ['name','school','email','phone','date','owner','status','score','memo'])document.getElementById(k).value=x[k]||'';tasks.value=(x.tasks||[]).join('\n');scrollTo(0,0)}
+function clearForm(){editId=null;['name','school','email','phone','date','owner','tasks','memo'].forEach(id=>el(id).value='');el('status').value='応募受付';el('score').value=''}
+function editItem(id){const x=data.find(x=>x.id===id);editId=id;for(const k of ['name','school','email','phone','date','owner','status','score','memo'])el(k).value=x[k]||'';el('tasks').value=(x.tasks||[]).join('\n');scrollTo(0,0)}
 function delItem(id){if(confirm('削除しますか？')){data=data.filter(x=>x.id!==id);saveData(KEY,data);render()}}
-function render(){const s=q.value.toLowerCase(),f=filter.value;let rows=data.filter(x=>(!f||x.status===f)&&JSON.stringify(x).toLowerCase().includes(s)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
- tbody.innerHTML=rows.map(x=>`<tr><td>${esc(x.date)}</td><td><b>${esc(x.name)}</b><div class=small>${esc(x.email)}</div></td><td>${esc(x.school)}</td><td>${esc(x.owner)}</td><td><span class=badge>${esc(x.status)}</span></td><td>${(x.tasks||[]).map(t=>'□ '+esc(t)).join('<br>')}</td><td>${esc(x.score||'-')}</td><td><div class=actions><button onclick="editItem('${x.id}')">編集</button><button class=danger onclick="delItem('${x.id}')">削除</button></div></td></tr>`).join('');
- k1.textContent=data.length;k2.textContent=data.reduce((n,x)=>n+(x.tasks||[]).length,0);k3.textContent=data.filter(x=>x.status==='実施予定').length;k4.textContent=data.filter(x=>x.status==='完了').length}
+function render(){const s=el('q').value.toLowerCase(),f=el('filter').value;let rows=data.filter(x=>(!f||x.status===f)&&JSON.stringify(x).toLowerCase().includes(s)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+ el('tbody').innerHTML=rows.map(x=>`<tr><td>${esc(x.date)}</td><td><b>${esc(x.name)}</b><div class=small>${esc(x.email)}</div></td><td>${esc(x.school)}</td><td>${esc(x.owner)}</td><td><span class=badge>${esc(x.status)}</span></td><td>${(x.tasks||[]).map(t=>'□ '+esc(t)).join('<br>')}</td><td>${esc(x.score||'-')}</td><td><div class=actions><button onclick="editItem('${x.id}')">編集</button><button class=danger onclick="delItem('${x.id}')">削除</button></div></td></tr>`).join('');
+ el('k1').textContent=data.length;el('k2').textContent=data.reduce((n,x)=>n+(x.tasks||[]).length,0);el('k3').textContent=data.filter(x=>x.status==='実施予定').length;el('k4').textContent=data.filter(x=>x.status==='完了').length}
 function download(){downloadCSV('internship.csv',[['実施日','氏名','学校','メール','電話','担当','状態','評価','タスク','メモ'],...data.map(x=>[x.date,x.name,x.school,x.email,x.phone,x.owner,x.status,x.score,(x.tasks||[]).join(' / '),x.memo])])}
-function backup(){exportJSON('internship_backup.json',data)}function restore(f){if(f)importJSON(f,d=>{data=d;saveData(KEY,data);render()})}function showForm(){scrollTo(0,0);name.focus()}render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+function backup(){exportJSON('internship_backup.json',data)}function restore(f){if(f)importJSON(f,d=>{data=d;saveData(KEY,data);render()})}function showForm(){scrollTo(0,0);el('name').focus()}render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
